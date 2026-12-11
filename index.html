@@ -1,0 +1,95 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Browse fresh chicken, mutton, fish and prawns. Choose your preferred weight and cutting style."><title>Meat Market | Fresh Meat Online</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;color:#222;background:#fff}
+nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 18px;border-bottom:1px solid #eee;position:sticky;top:0;background:#fff;z-index:2}
+.logo{color:#d32f2f;font-weight:800;font-size:1.3rem;cursor:pointer}nav input{flex:1;min-width:160px}
+main{max-width:1050px;margin:auto;padding:18px}input,select,textarea,button{padding:8px;border:1px solid #ccc;border-radius:6px;font:inherit}
+button{background:#d32f2f;color:#fff;border:0;cursor:pointer}button.g{background:#eee;color:#222}a{color:#d32f2f;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}.card{border:1px solid #eee;border-radius:10px;padding:12px;position:relative}
+.em{font-size:3rem;background:#fdeaea;border-radius:8px;text-align:center;padding:14px}.tag{background:#2e7d32;color:#fff;padding:2px 7px;border-radius:4px;font-size:.75rem;position:absolute;top:8px;right:8px}
+.banner{background:linear-gradient(90deg,#d32f2f,#ff7043);color:#fff;border-radius:12px;padding:26px;margin-bottom:16px}
+.pill{background:#eee;padding:4px 12px;border-radius:20px;cursor:pointer;display:inline-block;margin:2px}.pill.on{background:#d32f2f;color:#fff}
+.msg{padding:10px;border-radius:6px;margin:8px 0;background:#e8f5e9}.msg.err{background:#ffebee}table{width:100%;border-collapse:collapse}td,th{padding:7px;border-bottom:1px solid #eee;text-align:left}
+label{display:block;margin:8px 0 2px;font-weight:600}.row{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:700px){.row{grid-template-columns:1fr}}
+footer{text-align:center;color:#777;padding:18px;border-top:1px solid #eee}
+</style></head><body><nav id="nav"></nav><main id="app"></main><footer>Meat Market · support@meatmarket.example · Privacy · Refunds · Terms — front-end demo</footer>
+<script>
+const CATS={"Chicken":["Country Chicken","Broiler Chicken","Skinless Chicken","Chicken Breast","Chicken Wings"],"Mutton":["Goat Meat","Lamb Meat","Boneless Mutton","Mutton Liver"],
+"Fish and Seafood":["Vanjaram","Rohu","Katla","Tilapia","Seer Fish"],"Prawns":["Freshwater Prawns","Tiger Prawns","White Prawns"],"Eggs":["Country Eggs","White Eggs"],
+"Ready-to-Cook Meat":["Marinated Chicken","Chicken Kebab"],"Meat Combos":["Family Combo"]};
+const BASE={"Chicken":240,"Mutton":820,"Fish and Seafood":420,"Prawns":560,"Eggs":150,"Ready-to-Cook Meat":380,"Meat Combos":900};
+const EMO={"Chicken":"🍗","Mutton":"🥩","Fish and Seafood":"🐟","Prawns":"🦐","Eggs":"🥚","Ready-to-Cook Meat":"🍖","Meat Combos":"🧺"};
+const CUTS={"Whole":0,"Curry cut":10,"Biryani cut":10,"Boneless pieces":60,"Small pieces":10,"Medium pieces":10,"Large pieces":10,"Fillet cut":40,"Slices":20,"Minced meat":30};
+const STEPS=["placed","accepted","cutting","ready","dispatched","delivered"],COUPONS={MEAT10:10};
+const KEY="meatmarket_v1";let S;
+function fresh(){let id=1,products=[];for(const c in CATS)CATS[c].forEach((s,i)=>products.push({id:id++,name:s,cat:c,species:s,price:BASE[c]+i*20,disc:i%2?0:10,stock:50}));
+ return{products,users:{customer1:{pw:"meat12345",role:"customer"},seller1:{pw:"meat12345",role:"seller"},butcher1:{pw:"meat12345",role:"butcher"}},user:null,cart:[],orders:[],oid:1001}}
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!S)S=fresh();
+let V={name:"home",cat:"",sp:"",q:"",id:null,msg:null,coupon:""};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=x=>document.getElementById(x),role=()=>S.user&&S.users[S.user].role,money=n=>"₹"+(+n).toFixed(2);
+const unit=p=>p.price*(100-p.disc)/100,line=(p,w,c)=>(unit(p)+CUTS[c])*w/1000;
+function go(name,o={}){V={...V,name,msg:null,...o};render()}
+function note(t,err){V.msg={t,err};render()}
+function guard(r){if(role()!==r){note("Access denied: "+r+" role required.",1);return false}return true}
+function render(){
+ $("nav").innerHTML=`<span class="logo" onclick="go('home',{cat:'',sp:'',q:''})">🥩 Meat Market</span><input id="q" placeholder="Search chicken, prawns…" value="${V.q}" onkeydown="if(event.key=='Enter')go('home',{q:this.value})" aria-label="Search">
+ <select aria-label="Delivery location"><option>Hyderabad</option><option>Bengaluru</option><option>Chennai</option></select><a onclick="go('cart')">🛒 Cart (${S.cart.length})</a>
+ ${S.user?`<a onclick="go('dash')">${S.user} (${role()})</a><a onclick="S.user=null;save();go('home')">Logout</a>`:`<a onclick="go('login')">Login</a><a onclick="go('reg')">Register</a>`}`;
+ const m=V.msg?`<div class="msg ${V.msg.err?'err':''}" role="status">${V.msg.t}</div>`:"";
+ $("app").innerHTML=m+(VIEWS[V.name]||VIEWS.home)();window.scrollTo(0,0)}
+const card=p=>`<div class="card">${p.disc?`<span class="tag">${p.disc}% OFF</span>`:""}<div class="em">${EMO[p.cat]}</div><h3>${p.name}</h3><small>${p.cat}</small><p><b>${money(unit(p))}</b>/kg ${p.disc?`<s>${money(p.price)}</s>`:""}</p><button onclick="go('product',{id:${p.id}})">Customize &amp; buy</button></div>`;
+const VIEWS={
+home(){let l=S.products.filter(p=>p.stock>0&&(!V.cat||p.cat==V.cat)&&(!V.sp||p.species==V.sp)&&(!V.q||(p.name+p.species).toLowerCase().includes(V.q.toLowerCase())));
+ return`<div class="banner"><h1>Fresh meat, delivered in 90 minutes</h1><p>Use code <b>MEAT10</b> for 10% off.</p></div>
+ <p><span class="pill ${!V.cat?'on':''}" onclick="go('home',{cat:'',sp:''})">All</span>${Object.keys(CATS).map(c=>`<span class="pill ${V.cat==c?'on':''}" onclick="go('home',{cat:'${c}',sp:''})">${c}</span>`).join("")}</p>
+ ${V.cat?`<select aria-label="Species" onchange="go('home',{sp:this.value})"><option value="">All ${V.cat} species</option>${CATS[V.cat].map(s=>`<option ${V.sp==s?'selected':''}>${s}</option>`).join("")}</select>`:""}
+ ${!V.cat&&!V.q?`<h2>Best deals</h2><div class="grid">${l.filter(p=>p.disc).slice(0,4).map(card).join("")}</div>`:""}
+ <h2>Products</h2><div class="grid">${l.map(card).join("")||"<p>No products found.</p>"}</div>`},
+product(){const p=S.products.find(x=>x.id==V.id);return`<div class="row"><div class="em" style="font-size:8rem">${EMO[p.cat]}</div><div><h1>${p.name}</h1><p>${money(unit(p))}/kg · ${p.stock} kg in stock</p>
+ <label>Weight</label><select id="w" onchange="pp(${p.id})">${[250,500,750,1000].map(x=>`<option value="${x}" ${x==500?'selected':''}>${x>=1000?'1 kg':x+' g'}</option>`).join("")}</select> <input id="cw" type="number" min="100" max="10000" step="50" placeholder="or custom grams" oninput="pp(${p.id})">
+ <label>Cutting style</label><select id="c" onchange="pp(${p.id})">${Object.keys(CUTS).map(c=>`<option>${c}</option>`).join("")}</select>
+ <label>Piece size</label><select id="sz"><option>Small</option><option selected>Medium</option><option>Large</option></select>
+ <label>Number of pieces</label><input id="pc" type="number" min="1" max="100"><label>Cleaning</label><select id="cl"><option>Cleaned</option><option>Uncleaned</option></select>
+ <label>Instructions</label><textarea id="nt" maxlength="300" rows="2"></textarea><h2>Price: <span id="pr">–</span></h2><button onclick="addCart(${p.id})">Add to cart</button> <button class="g" onclick="go('home')">Back</button></div></div>`},
+cart(){let t=0;return`<h2>Your cart</h2>${S.cart.length?`<table><tr><th>Item</th><th>Preferences</th><th>Price</th><th></th></tr>${S.cart.map((l,i)=>{const p=S.products.find(x=>x.id==l.pid),pr=line(p,l.w,l.c);t+=pr;return`<tr><td>${p.name} · ${l.w} g</td><td>${l.c}, ${l.sz}${l.pc?", "+l.pc+" pcs":""}, ${l.cl}${l.nt?" — "+esc(l.nt):""}</td><td>${money(pr)}</td><td><button class="g" onclick="S.cart.splice(${i},1);save();render()">Remove</button></td></tr>`}).join("")}</table><h3>Subtotal ${money(t)}</h3><button onclick="go('checkout')">Checkout</button>`:"<p>Cart is empty.</p>"}`},
+checkout(){if(!S.user)return LOGIN("Please log in as a customer to check out.");if(role()!="customer")return"<p>Only customers can place orders.</p>";
+ const t=S.cart.reduce((a,l)=>a+line(S.products.find(x=>x.id==l.pid),l.w,l.c),0),d=COUPONS[V.coupon]?t*COUPONS[V.coupon]/100:0,f=t>=500?0:40;
+ return`<h2>Checkout</h2><label>Delivery address</label><input id="ad" style="width:100%" placeholder="House, street, city, 6-digit pincode"><label>Time slot</label><select id="sl"><option>8-10 AM</option><option>12-2 PM</option><option>6-8 PM</option></select>
+ <label>Payment</label><select id="py"><option value="cod">Cash on delivery</option><option value="mock">Mock online payment (test)</option></select><label>Coupon</label><input id="cp" value="${V.coupon}"> <button class="g" onclick="V.coupon=$('cp').value.trim().toUpperCase();COUPONS[V.coupon]?note('Coupon applied.'):note('Invalid coupon.',1)">Apply</button>
+ <p>Subtotal ${money(t)} · Discount −${money(d)} · Delivery ${money(f)}</p><h3>Payable ${money(t-d+f)}</h3><button onclick="place()">Place order</button>`},
+login(){return LOGIN()},
+reg(){return`<h2>Register</h2><label>Username</label><input id="ru"><label>Password (min 8)</label><input id="rp" type="password"><label>Role</label><select id="rr"><option>customer</option><option>seller</option><option>butcher</option></select><p><button onclick="reg()">Create account</button></p>`},
+order(){const o=S.orders.find(x=>x.id==V.id);return`<h2>Order #${o.id} — ${o.status}</h2><p>${STEPS.map(s=>`<span class="pill ${s==o.status?'on':''}">${s}</span>`).join("")}</p><p>${esc(o.addr)} · ${o.slot} · ${o.pay=="mock"?"Paid (mock)":"Cash on delivery"}</p>${items(o)}<h3>Total ${money(o.total)}</h3>`},
+dash(){if(!S.user)return LOGIN();return DASH[role()]()}};
+const LOGIN=(m)=>`<h2>Login</h2>${m?`<p>${m}</p>`:""}<label>Username</label><input id="lu"><label>Password</label><input id="lp" type="password"><p><button onclick="login()">Login</button></p><small>Demo: customer1 / seller1 / butcher1 — password meat12345</small>`;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const items=o=>`<table>${o.items.map(l=>`<tr><td>${l.name} ${l.w} g</td><td>${l.c} · ${l.sz}${l.pc?" · "+l.pc+" pcs":""} · ${l.cl}${l.nt?" · <i>"+esc(l.nt)+"</i>":""}</td><td>${money(l.price)}</td></tr>`).join("")}</table>`;
+const DASH={
+customer(){const o=S.orders.filter(x=>x.cust==S.user);return`<h2>My orders</h2><table>${o.map(x=>`<tr><td><a onclick="go('order',{id:${x.id}})">#${x.id}</a></td><td>${x.status}</td><td>${money(x.total)}</td></tr>`).join("")||"<tr><td>No orders yet.</td></tr>"}</table>`},
+seller(){const mine=S.orders,earn=mine.filter(o=>!["placed","rejected"].includes(o.status)).reduce((a,o)=>a+o.total,0);
+ return`<h2>Seller dashboard</h2><p>Earnings (accepted orders): <b>${money(earn)}</b></p><h3>Incoming orders</h3><table>${mine.map(o=>`<tr><td>#${o.id}</td><td>${o.status}</td><td>${money(o.total)}</td><td>${o.status=="placed"?`<button onclick="adv(${o.id},'accepted')">Accept</button> <button class="g" onclick="rej(${o.id})">Reject</button>`:o.status=="ready"?`<button onclick="adv(${o.id},'dispatched')">Dispatch</button>`:o.status=="dispatched"?`<button onclick="adv(${o.id},'delivered')">Mark delivered</button>`:""}</td></tr>`).join("")||"<tr><td>None</td></tr>"}</table>
+ <h3>Stock</h3><table>${S.products.map(p=>`<tr><td>${p.name}</td><td>${money(p.price)}/kg</td><td><input type="number" min="0" value="${p.stock}" style="width:80px" onchange="p_(${p.id},this.value)"> kg</td></tr>`).join("")}</table>
+ <h3>Add product</h3><select id="nc" onchange="$('ns').innerHTML=CATS[this.value].map(s=>'<option>'+s+'</option>').join('')">${Object.keys(CATS).map(c=>`<option>${c}</option>`).join("")}</select> <select id="ns">${CATS.Chicken.map(s=>`<option>${s}</option>`).join("")}</select>
+ <input id="nn" placeholder="Name"> <input id="np" type="number" min="1" placeholder="₹/kg"> <button onclick="addP()">Add</button>`},
+butcher(){const mine=S.orders.filter(o=>["accepted","cutting"].includes(o.status)),done=S.orders.filter(o=>["ready","dispatched","delivered"].includes(o.status));
+ return`<h2>Butcher dashboard</h2><h3>Assigned orders</h3>${mine.map(o=>`<div class="card" style="margin:8px 0"><b>Order #${o.id}</b> — ${o.status}${items(o)}${o.status=="accepted"?`<button onclick="adv(${o.id},'cutting')">Accept &amp; start cutting</button>`:`<button onclick="adv(${o.id},'ready')">Mark ready for packing</button>`}</div>`).join("")||"<p>Nothing assigned.</p>"}<h3>Completed</h3><ul>${done.map(o=>`<li>#${o.id} — ${o.status}</li>`).join("")}</ul>`}};
+function pp(id){const p=S.products.find(x=>x.id==id),w=+($("cw").value||$("w").value);$("pr").textContent=(w>=100&&w<=10000)?money(line(p,w,$("c").value)):"Weight must be 100–10000 g"}
+function addCart(id){const p=S.products.find(x=>x.id==id),w=+($("cw").value||$("w").value);
+ if(!(w>=100&&w<=10000))return note("Invalid weight (100–10000 g).",1);if(w/1000>p.stock)return note("Not enough stock.",1);
+ S.cart.push({pid:id,w,c:$("c").value,sz:$("sz").value,pc:$("pc").value,cl:$("cl").value,nt:$("nt").value.slice(0,300)});save();go("cart",{msg:{t:p.name+" added to cart."}})}
+function place(){const ad=$("ad").value.trim();if(!/\b\d{6}\b/.test(ad))return note("Enter an address with a 6-digit pincode.",1);
+ for(const l of S.cart){const p=S.products.find(x=>x.id==l.pid);if(l.w/1000>p.stock)return note(p.name+" is out of stock.",1)}
+ let t=0;const its=S.cart.map(l=>{const p=S.products.find(x=>x.id==l.pid);p.stock-=l.w/1000;const pr=line(p,l.w,l.c);t+=pr;return{...l,name:p.name,price:pr}});
+ const d=COUPONS[V.coupon]?t*COUPONS[V.coupon]/100:0,f=t>=500?0:40;
+ const o={id:S.oid++,cust:S.user,items:its,addr:ad,slot:$("sl").value,pay:$("py").value,total:t-d+f,status:"placed"};S.orders.unshift(o);S.cart=[];V.coupon="";save();go("order",{id:o.id,msg:{t:"Order placed!"}})}
+function adv(id,st){if(!guard(st=="cutting"||st=="ready"?"butcher":"seller"))return;S.orders.find(o=>o.id==id).status=st;save();render()}
+function rej(id){if(!guard("seller"))return;const o=S.orders.find(x=>x.id==id);o.status="rejected";o.items.forEach(l=>S.products.find(p=>p.id==l.pid).stock+=l.w/1000);save();render()}
+function p_(id,v){if(!guard("seller"))return;if(+v>=0)S.products.find(p=>p.id==id).stock=+v;save()}
+function addP(){if(!guard("seller"))return;const n=$("nn").value.trim(),pr=+$("np").value;if(!n||!(pr>0))return note("Enter a name and a valid price.",1);
+ S.products.push({id:Math.max(...S.products.map(p=>p.id))+1,name:n,cat:$("nc").value,species:$("ns").value,price:pr,disc:0,stock:20});save();note("Product added.")}
+function login(){const u=$("lu").value.trim(),a=S.users[u];if(!a||a.pw!==$("lp").value)return note("Invalid username or password.",1);S.user=u;save();go("dash")}
+function reg(){const u=$("ru").value.trim(),p=$("rp").value;if(!/^\w{3,}$/.test(u)||S.users[u])return note("Username invalid or taken.",1);if(p.length<8)return note("Password must be at least 8 characters.",1);
+ S.users[u]={pw:p,role:$("rr").value};S.user=u;save();go("dash")}
+render();
+</script></body></html>
